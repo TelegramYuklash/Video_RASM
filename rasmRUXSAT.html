@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kamera va Botga Yuborish (Test)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: #f3f5f8;
+      color: #181a1f;
+    }
+
+    .box {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
+    }
+
+    h1 {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    .desc {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #4b5563;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #374151;
+    }
+
+    input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 13.5px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    button {
+      flex: 1 1 110px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: 9px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-open {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn-take {
+      background: #0f766e;
+      color: #ffffff;
+    }
+
+    .btn-send {
+      background: #111827;
+      color: #ffffff;
+    }
+
+    .btn-stop {
+      background: #e5e7eb;
+      color: #181a1f;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    video, img {
+      width: 100%;
+      max-height: 250px;
+      border-radius: 10px;
+      background: #0f1115;
+      object-fit: cover;
+      margin-top: 8px;
+    }
+
+    img, canvas {
+      display: none;
+    }
+
+    .info {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #374151;
+      min-height: 18px;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Kamera Test va Botga Yuborish</h1>
+    <p class="desc">
+      O'zingizning test botingiz uchun sahifa. Kamerani yoqing, rasm oling va faqat o'zingiz
+      xohlasangiz "Botga jo'natish" tugmasini bosing.
+    </p>
+
+    <div class="field">
+      <label for="tokenInput">Bot Token</label>
+      <input id="tokenInput" type="password" placeholder="123456789:ABCdef..." />
+    </div>
+
+    <div class="field">
+      <label for="chatIdInput">Chat ID</label>
+      <input id="chatIdInput" type="text" placeholder="Masalan: 123456789" />
+    </div>
+
+    <div class="controls">
+      <button id="openBtn" class="btn-open" type="button">Kamerani yoqish</button>
+      <button id="takeBtn" class="btn-take" type="button" disabled>Rasm olish</button>
+      <button id="sendBtn" class="btn-send" type="button" disabled>Botga jo'natish</button>
+      <button id="stopBtn" class="btn-stop" type="button" disabled>To'xtatish</button>
+    </div>
+
+    <video id="video" playsinline autoplay muted></video>
+    <canvas id="canvas"></canvas>
+    <img id="photo" alt="Olingan rasm" />
+
+    <p id="info" class="info">Holat: tayyor.</p>
+  </div>
+
+  <script>
+    const tokenInput = document.getElementById("tokenInput");
+    const chatIdInput = document.getElementById("chatIdInput");
+    const openBtn = document.getElementById("openBtn");
+    const takeBtn = document.getElementById("takeBtn");
+    const sendBtn = document.getElementById("sendBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const photo = document.getElementById("photo");
+    const info = document.getElementById("info");
+
+    let mediaStream = null;
+    let capturedBlob = null;
+
+    openBtn.addEventListener("click", async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        info.textContent = "Holat: brauzer kamerani qo'llab-quvvatlamaydi (HTTPS kerak).";
+        return;
+      }
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false
+        });
+        video.srcObject = mediaStream;
+        takeBtn.disabled = false;
+        stopBtn.disabled = false;
+        info.textContent = "Holat: kamera yoqildi.";
+      } catch (err) {
+        info.textContent = "Holat: ruxsat berilmadi yoki xato (" + err.message + ").";
+      }
+    });
+
+    takeBtn.addEventListener("click", () => {
+      if (!mediaStream) return;
+
+      const width = video.videoWidth || 640;
+      const height = video.videoHeight || 480;
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, width, height);
+
+      photo.src = canvas.toDataURL("image/jpeg", 0.9);
+      photo.style.display = "block";
+
+      canvas.toBlob((blob) => {
+        capturedBlob = blob;
+        sendBtn.disabled = !blob;
+        info.textContent = "Holat: rasm tayyor. Jo'natish uchun tugmani bosing.";
+      }, "image/jpeg", 0.9);
+    });
+
+    sendBtn.addEventListener("click", async () => {
+      const token = tokenInput.value.trim();
+      const chatId = chatIdInput.value.trim();
+
+      if (!token || !chatId) {
+        info.textContent = "Holat: avval Bot Token va Chat ID kiriting.";
+        return;
+      }
+      if (!capturedBlob) {
+        info.textContent = "Holat: avval rasm oling.";
+        return;
+      }
+
+      sendBtn.disabled = true;
+      info.textContent = "Holat: Telegram botga jo'natilmoqda...";
+
+      try {
+        const formData = new FormData();
+        formData.append("chat_id", chatId);
+        formData.append("photo", capturedBlob, "photo.jpg");
+
+        const url = `https://api.telegram.org/bot${encodeURIComponent(token)}/sendPhoto`;
+        const response = await fetch(url, {
+          method: "POST",
+          body: formData
+        });
+
+        const result = await response.json();
+        if (response.ok && result.ok) {
+          info.textContent = "Holat: rasm muvaffaqiyatli jo'natildi.";
+        } else {
+          info.textContent = "Holat: Telegram API xatosi (" + (result.description || response.status) + ").";
+          sendBtn.disabled = false;
+        }
+      } catch (err) {
+        info.textContent = "Holat: tarmoq xatosi (" + err.message + ").";
+        sendBtn.disabled = false;
+      }
+    });
+
+    stopBtn.addEventListener("click", () => {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((track) => track.stop());
+        mediaStream = null;
+      }
+      video.srcObject = null;
+      takeBtn.disabled = true;
+      stopBtn.disabled = true;
+      info.textContent = "Holat: kamera to'xtatildi.";
+    });
+  </script>
+</body>
+</html>
